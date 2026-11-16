@@ -10,6 +10,7 @@ public class CostPriceMapper {
         productDto.setId(costPrice.getId());
         productDto.setName(costPrice.getCompanyProduct().getLocalName());
         productDto.setCategory(costPrice.getCompanyProduct().getProduct().getCategory().getName());
+        productDto.setCompany(costPrice.getCompanyProduct().getCompanyAgent().getCompany().getName());
         productDto.setPrice(costPrice.getPrice());
         productDto.setPerCase(costPrice.getCompanyProduct().getPerCase());
         productDto.setProductId(costPrice.getCompanyProduct().getProduct().getId());
