@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+import java.util.List;
 import java.util.Map;
 
 @Data
@@ -12,5 +13,5 @@ public class SubCaseDto {
     private long id;
 
     @Size(min = 1)
-    private Map<CompanyProductDto, Double> items;
+    private List<SubCaseItemDto> items;
 }

@@ -22,7 +22,7 @@ public class CompanySubCaseItem {
     private long id;
 
     @Column(nullable = false)
-    private double quantity;
+    private int quantity;
 
     @ManyToOne
     @JoinColumn(name = "sub_case_id", referencedColumnName = "id", nullable = false)

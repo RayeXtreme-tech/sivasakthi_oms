@@ -289,7 +289,7 @@ public class CompanyService {
         List<CaseDto> cases = purchaseDto.getCases();
         List<CaseDto> createdCases = new ArrayList<>();
         for(CaseDto caseDto: cases) {
-            CostPrice costPrice = costPriceRepo.findById(caseDto.getId())
+            CostPrice costPrice = costPriceRepo.findById(caseDto.getProduct().getId())
                     .orElseThrow(() -> new SSResourceException("Unknown Product Id : " + caseDto.getId()));
             CompanyCase companyCase = new CompanyCase();
             companyCase.setPurchase(createdPurchase);
@@ -305,14 +305,14 @@ public class CompanyService {
             subCase.setPurchase(createdPurchase);
             CompanySubCase createdSubCase = subCaseRepo.save(subCase);
 
-            Map<CompanyProductDto, Double> items = subCaseDto.getItems();
-            items.forEach((key, value) -> {
+            List<SubCaseItemDto> items = subCaseDto.getItems();
+            items.forEach( itemDto -> {
                 CompanySubCaseItem item = new CompanySubCaseItem();
-                CostPrice costPrice = costPriceRepo.findById(key.getId())
-                        .orElseThrow(() -> new SSResourceException("Unknown Product Id : " + key.getId()));
+                CostPrice costPrice = costPriceRepo.findById(itemDto.getProduct().getId())
+                        .orElseThrow(() -> new SSResourceException("Unknown Product Id : " + itemDto.getProduct().getId()));
                 item.setSubCase(createdSubCase);
                 item.setCostPrice(costPrice);
-                item.setQuantity(value);
+                item.setQuantity(itemDto.getQuantity());
                 subCaseItemRepo.save(item);
             });
             createdSubCases.add(SubCaseMapper.toDto(createdSubCase, subCaseItemRepo));
@@ -503,13 +503,20 @@ public class CompanyService {
         if(purchase.getTransportCharge() < 1) { errors.add("TransportCharge shouldn't be empty"); }
         if(purchase.getTransportChargeLocal() < 1) { errors.add("TransportChargeLocal shouldn't be empty"); }
 
-        CompanyPurchase purchaseObj = companyPurchaseRepo.findById(purchase.getId())
-                .orElseThrow(() -> new SSResourceException("Purchase with id" + purchase.getId() + " is not found"));
-        List<CompanyCase> cases = caseRepo.findByPurchase(purchaseObj);
-        int caseCount = cases.stream().mapToInt(CompanyCase::getQuantity).sum();
-        List<CompanySubCase> subCases = subCaseRepo.findByPurchase(purchaseObj);
-        caseCount = caseCount + subCases.size();
+        int caseCount = 0;
+        for (CaseDto caseDto: purchase.getCases()) {
+            caseCount = caseCount + caseDto.getQuantity();
+        }
+        caseCount = caseCount + purchase.getSubCases().size();
         if(purchase.getNoOfCases() != caseCount) { errors.add("Case count doesn't match with NoOfCases"); }
+
+        for(SubCaseDto subCaseDto: purchase.getSubCases()) {
+            if(subCaseDto.getItems().isEmpty()) {
+                errors.add("Some sub-cases are empty");
+                break;
+            }
+        }
+
         return errors;
     }
 
@@ -586,13 +593,13 @@ public class CompanyService {
             subCase.setPurchase(updatedPurchase);
             CompanySubCase updatedSubCase = subCaseRepo.save(subCase);
 
-            subCaseDto.getItems().forEach((key, value) -> {
+            subCaseDto.getItems().forEach(itemDto -> {
                 CompanySubCaseItem item = new CompanySubCaseItem();
-                CostPrice product = costPriceRepo.findById(key.getId())
-                        .orElseThrow(() -> new SSResourceException("Unknown Cost Price Id : " + key.getId()));
+                CostPrice product = costPriceRepo.findById(itemDto.getProduct().getId())
+                        .orElseThrow(() -> new SSResourceException("Unknown Cost Price Id : " + itemDto.getProduct().getId()));
                 item.setSubCase(updatedSubCase);
                 item.setCostPrice(product);
-                item.setQuantity(value);
+                item.setQuantity(itemDto.getQuantity());
                 subCaseItemRepo.save(item);
             });
         });
@@ -607,9 +614,10 @@ public class CompanyService {
                     SubCaseDto subCaseDto = subCaseMap.get(subCase.getId());
                     List<CompanySubCaseItem> items = subCaseItemRepo.findBySubCase(subCase);
 
-                    Map<Long, Double> itemDtoMap = new HashMap<>();
-                    subCaseDto.getItems().forEach((k, v) -> itemDtoMap.put(k.getId(), v));
-                    Map<Long, Double> itemMap = items.stream().collect(Collectors.toMap(
+                    Map<Long, Integer> itemDtoMap = new HashMap<>();
+                    subCaseDto.getItems().forEach(itemDto -> itemDtoMap.put(
+                            itemDto.getProduct().getId(), itemDto.getQuantity()));
+                    Map<Long, Integer> itemMap = items.stream().collect(Collectors.toMap(
                             item -> item.getCostPrice().getId(),
                             CompanySubCaseItem::getQuantity
                     ));
@@ -622,7 +630,7 @@ public class CompanyService {
                     subCaseItemRepo.deleteAll(missingItems);
 
                     //add new items
-                    Map<Long, Double> newItems = new HashMap<>();
+                    Map<Long, Integer> newItems = new HashMap<>();
                     itemDtoMap.forEach((k, v) -> {
                         if(!itemMap.containsKey(k))
                             newItems.put(k, v);
@@ -638,7 +646,7 @@ public class CompanyService {
                     });
 
                     //update existing items
-                    Map<Long, Double> existingItems = new HashMap<>();
+                    Map<Long, Integer> existingItems = new HashMap<>();
                     itemDtoMap.forEach((k, v) -> {
                         if(itemMap.containsKey(k))
                             existingItems.put(k, v);

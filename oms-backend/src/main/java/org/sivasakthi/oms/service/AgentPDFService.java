@@ -28,6 +28,7 @@ public class AgentPDFService {
     private final CompanyPurchaseRepo companyPurchaseRepo;
 
     private static final Font COURIER_MEDIUM_NORMAL = new Font(Font.FontFamily.COURIER, 11, Font.NORMAL);
+    private static final Font COURIER_MEDIUM_BOLD = new Font(Font.FontFamily.COURIER, 11, Font.BOLD);
     private static final Font COURIER_SMALL = new Font(Font.FontFamily.COURIER, 10, Font.NORMAL);
 
     public byte[] generatePurchasePDF(long purchaseId, boolean isAgent) {
@@ -260,12 +261,12 @@ public class AgentPDFService {
 
         int index = cases.size();
         List<SubCaseDto> subCases = purchase.getSubCases();
-        for (int i = 0; i < subCases.size(); i++) {
-            SubCaseDto subCase = subCases.get(i);
-            Set<Map.Entry<CompanyProductDto, Double>> items = subCase.getItems().entrySet();
-            items.forEach(item -> {
-                CompanyProductDto product = item.getKey();
-                PdfPCell cell0 = new PdfPCell(new Phrase(String.valueOf(index + 1), COURIER_MEDIUM_NORMAL));
+        for (SubCaseDto subCase : subCases) {
+            List<SubCaseItemDto> items = subCase.getItems();
+            for (SubCaseItemDto item : items) {
+                CompanyProductDto product = item.getProduct();
+                index = index + 1;
+                PdfPCell cell0 = new PdfPCell(new Phrase(String.valueOf(index), COURIER_MEDIUM_NORMAL));
                 cell0.setHorizontalAlignment(Element.ALIGN_CENTER);
                 cell0.setBorder(Rectangle.NO_BORDER);
                 table.addCell(cell0);
@@ -293,12 +294,12 @@ public class AgentPDFService {
                 cell4.setBorder(Rectangle.NO_BORDER);
                 table.addCell(cell4);
 
-                PdfPCell cell5 = new PdfPCell(new Phrase(df.format(item.getValue()), COURIER_MEDIUM_NORMAL));
+                PdfPCell cell5 = new PdfPCell(new Phrase(String.valueOf(item.getQuantity()), COURIER_MEDIUM_NORMAL));
                 cell5.setHorizontalAlignment(Element.ALIGN_RIGHT);
                 cell5.setBorder(Rectangle.NO_BORDER);
                 table.addCell(cell5);
 
-                double amount = item.getValue() * product.getPrice();
+                double amount = item.getQuantity() * product.getPrice();
 
                 amount = Math.round(amount * 100) / 100.0;
                 PdfPCell cell6 = new PdfPCell(new Phrase(df.format(amount), COURIER_MEDIUM_NORMAL));
@@ -306,25 +307,25 @@ public class AgentPDFService {
                 cell6.setBorder(Rectangle.NO_BORDER);
                 table.addCell(cell6);
                 totalAmount.set(totalAmount.get() + amount);
-            });
+            }
         }
 
         PdfPCell totalAmt1 = new PdfPCell(new Phrase("", COURIER_MEDIUM_NORMAL));
         totalAmt1.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        totalAmt1.setBorder(Rectangle.TOP);
+        totalAmt1.setBorder(Rectangle.NO_BORDER);
         totalAmt1.setColspan(5);
         totalAmt1.setPaddingTop(6);
         table.addCell(totalAmt1);
 
-        PdfPCell totalAmt2 = new PdfPCell(new Phrase("Total", COURIER_MEDIUM_NORMAL));
+        PdfPCell totalAmt2 = new PdfPCell(new Phrase("Total", COURIER_MEDIUM_BOLD));
         totalAmt2.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        totalAmt2.setBorder(Rectangle.TOP);
+        totalAmt2.setBorder(Rectangle.NO_BORDER);
         totalAmt2.setPaddingTop(6);
         table.addCell(totalAmt2);
 
-        PdfPCell totalAmt3 = new PdfPCell(new Phrase(df.format(totalAmount.get()), COURIER_MEDIUM_NORMAL));
+        PdfPCell totalAmt3 = new PdfPCell(new Phrase(df.format(totalAmount.get()), COURIER_MEDIUM_BOLD));
         totalAmt3.setHorizontalAlignment(Element.ALIGN_RIGHT);
-        totalAmt3.setBorder(Rectangle.TOP);
+        totalAmt3.setBorder(Rectangle.NO_BORDER);
         totalAmt3.setPaddingTop(6);
         table.addCell(totalAmt3);
 
@@ -491,12 +492,12 @@ public class AgentPDFService {
         totalAmt1.setColspan(5);
         table.addCell(totalAmt1);
 
-        PdfPCell totalAmt2 = new PdfPCell(new Phrase("Balance", COURIER_MEDIUM_NORMAL));
+        PdfPCell totalAmt2 = new PdfPCell(new Phrase("Balance", COURIER_MEDIUM_BOLD));
         totalAmt2.setHorizontalAlignment(Element.ALIGN_RIGHT);
         totalAmt2.setBorder(Rectangle.TOP);
         table.addCell(totalAmt2);
 
-        PdfPCell totalAmt3 = new PdfPCell(new Phrase(df.format(transactions.getLast().getBalance()), COURIER_MEDIUM_NORMAL));
+        PdfPCell totalAmt3 = new PdfPCell(new Phrase(df.format(transactions.getLast().getBalance()), COURIER_MEDIUM_BOLD));
         totalAmt3.setHorizontalAlignment(Element.ALIGN_RIGHT);
         totalAmt3.setBorder(Rectangle.TOP);
         table.addCell(totalAmt3);

@@ -138,6 +138,7 @@ public class AgentProductService {
     @Transactional
     public String createOrUpdateProductInBulk(long agentId, MultipartFile file, boolean isCreate) {
         List<CompanyProductDto> products = extractProductInfo(file, isCreate);
+        validateProducts(products, agentId, isCreate);
         if(isCreate) {
             for(CompanyProductDto companyProductDto: products) {
                 createProduct(agentId, companyProductDto);
@@ -158,6 +159,34 @@ public class AgentProductService {
         }
 
         return products.size() + " products has been added/updated successfully.";
+    }
+
+    private void validateProducts(List<CompanyProductDto> products, long agentId, boolean isCreate) {
+        if(isCreate) {
+            for(CompanyProductDto product : products) {
+                try {
+                    getProducts(agentId).forEach(productDto -> {
+                        if(productDto.getProductId() == product.getProductId() &&
+                            productDto.getName().equals(product.getName()))
+                            throw new SSProgrammingException("duplicate Products found");
+                    });
+                    productService.getProductById(product.getProductId());
+                } catch (SSResourceException e) {
+                    throw new SSProgrammingException("Invalid ProductId : " + e.getMessage());
+                }
+            }
+        } else {
+            for(CompanyProductDto product : products) {
+                try {
+                    CostPrice costPrice = getCostPriceById(product.getId());
+                    if(!costPrice.isActive()) {
+                        throw new SSProgrammingException("Product Id " + product.getId() + " is not active");
+                    }
+                } catch (SSResourceException e) {
+                    throw new SSProgrammingException("Invalid ProductId : " + e.getMessage());
+                }
+            }
+        }
     }
 
     private List<CompanyProductDto> extractProductInfo(MultipartFile file, boolean isCreate) {
