@@ -39,8 +39,9 @@ public class CompanyService {
     // Company
     @Transactional
     public CompanyDto createCompany(String name) {
+        validateName(name);
         Company company = new Company();
-        company.setName(name);
+        company.setName(name.trim());
         Company createdCompany = companyRepo.save(company);
 
         CompanyAgent companyAgent = new CompanyAgent();
@@ -51,14 +52,16 @@ public class CompanyService {
 
     @Transactional
     public CompanyDto updateCompany(long id, String name) {
+        validateName(name);
         Company company = getCompanyById(id);
-        company.setName(name);
+        company.setName(name.trim());
         return CompanyMapper.toDto(companyRepo.save(company));
     }
 
     public List<CompanyDto> getCompanies() {
         return companyRepo.findAll()
                 .stream()
+                .filter(company -> companyAgentRepo.findByCompanyAndAgent(company, null).isPresent())
                 .sorted(Comparator.comparing(Company::getId).reversed())
                 .map(this::addAdditionalInfo)
                 .toList();
@@ -664,5 +667,16 @@ public class CompanyService {
     private CompanyPayment getPaymentById(long id) {
         return companyPaymentRepo.findById(id)
                 .orElseThrow(() -> new SSResourceException("Unknown payment id : " + id));
+    }
+
+    private void validateName(String name) {
+        List<String> companyNames = companyRepo.findAll().stream()
+                .map(Company::getName)
+                .map(String::toLowerCase)
+                .map(String::trim)
+                .toList();
+        if(companyNames.contains(name.trim().toLowerCase())) {
+            throw new SSProgrammingException("Duplicate company name.");
+        }
     }
 }

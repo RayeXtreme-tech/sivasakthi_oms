@@ -119,14 +119,7 @@ public class AgentProductService {
 
         //TODO - add sales logic
 
-        CompanyProduct product = costPrice.getCompanyProduct();
-        List<CostPrice> costPriceList = costPriceRepo.findByCompanyProduct(product);
-        if(costPriceList.isEmpty()) {
-            throw new SSProgrammingException("Invalid Company Product");
-        }
-
-        costPriceRepo.deleteAll(costPriceList);
-        companyProductRepo.delete(product);
+        costPriceRepo.delete(costPrice);
         return "Product with id : " + costPriceId + " has been deleted successfully";
     }
 

@@ -11,5 +11,6 @@ import java.util.Optional;
 public interface CompanyAgentRepo extends JpaRepository<CompanyAgent, Long> {
 
     List<CompanyAgent> findByCompany(Company company);
+    List<CompanyAgent> findByAgent(Agent agent);
     Optional<CompanyAgent> findByCompanyAndAgent(Company company, Agent agent);
 }
