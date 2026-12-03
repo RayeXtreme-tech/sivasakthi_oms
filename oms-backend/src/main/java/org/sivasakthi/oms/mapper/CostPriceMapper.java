@@ -14,6 +14,7 @@ public class CostPriceMapper {
         productDto.setPrice(costPrice.getPrice());
         productDto.setPerCase(costPrice.getCompanyProduct().getPerCase());
         productDto.setProductId(costPrice.getCompanyProduct().getProduct().getId());
+        productDto.setCompanyId(costPrice.getCompanyProduct().getCompanyAgent().getId());
         return productDto;
     }
 }

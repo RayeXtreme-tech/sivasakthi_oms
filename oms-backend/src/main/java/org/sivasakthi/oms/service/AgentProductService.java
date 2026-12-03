@@ -32,6 +32,8 @@ public class AgentProductService {
     private final CompanySubCaseItemRepo companyItemRepo;
     private final AgentCaseRepo agentCaseRepo;
     private final AgentSubCaseItemRepo agentItemRepo;
+    private final CompanyRepo companyRepo;
+    private final AgentRepo agentRepo;
 
     @Transactional
     public CompanyProductDto createProduct(long agentId, CompanyProductDto productDto) {
@@ -85,13 +87,37 @@ public class AgentProductService {
         }
     }
 
-    public List<CompanyProductDto> getProducts(long agentId) {
+    public List<CompanyProductDto> getCompanyProducts(long id) {
 
         List<CompanyProductDto> productDtos = new ArrayList<>();
 
-        CompanyAgent companyAgent = companyAgentRepo.findById(agentId)
-                .orElseThrow(() -> new SSResourceException("Unable to find agent obj for company : " + agentId));
+        Company company = companyRepo.findById(id)
+                .orElseThrow(() -> new SSResourceException("Unknown Company Id : " + id));
+        CompanyAgent companyAgent = companyAgentRepo.findByCompanyAndAgent(company, null)
+                .orElseThrow(() -> new SSResourceException("CompanyAgent is missing."));
         List<CompanyProduct> products = companyProductRepo.findByCompanyAgent(companyAgent);
+
+        for(CompanyProduct product: products) {
+            CostPrice costPrice = costPriceRepo.findByCompanyProductAndActive(product, true)
+                    .orElseThrow(() -> new SSResourceException("Unable to find CostPrice for CP - " + product.getId()));
+            productDtos.add(CostPriceMapper.toDto(costPrice));
+        }
+
+        return productDtos.stream()
+                .sorted(Comparator.comparing(CompanyProductDto::getId))
+                .toList();
+    }
+
+    public List<CompanyProductDto> getAgentProducts(long id) {
+
+        List<CompanyProductDto> productDtos = new ArrayList<>();
+
+        Agent agent = agentRepo.findById(id)
+                .orElseThrow(() -> new SSResourceException("Unknown Agent Id : " + id));
+        List<CompanyAgent> companyAgents = companyAgentRepo.findByAgent(agent);
+        List<CompanyProduct> products = new ArrayList<>();
+        for(CompanyAgent companyAgent: companyAgents)
+            products.addAll(companyProductRepo.findByCompanyAgent(companyAgent));
 
         for(CompanyProduct product: products) {
             CostPrice costPrice = costPriceRepo.findByCompanyProductAndActive(product, true)
@@ -119,7 +145,9 @@ public class AgentProductService {
 
         //TODO - add sales logic
 
-        costPriceRepo.delete(costPrice);
+        List<CostPrice> costPrices = costPriceRepo.findByCompanyProduct(costPrice.getCompanyProduct());
+        costPriceRepo.deleteAll(costPrices);
+        companyProductRepo.delete(costPrice.getCompanyProduct());
         return "Product with id : " + costPriceId + " has been deleted successfully";
     }
 
@@ -158,7 +186,7 @@ public class AgentProductService {
         if(isCreate) {
             for(CompanyProductDto product : products) {
                 try {
-                    getProducts(agentId).forEach(productDto -> {
+                    getCompanyProducts(agentId).forEach(productDto -> {
                         if(productDto.getProductId() == product.getProductId() &&
                             productDto.getName().equals(product.getName()))
                             throw new SSProgrammingException("duplicate Products found");

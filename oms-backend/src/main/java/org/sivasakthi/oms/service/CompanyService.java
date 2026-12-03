@@ -449,7 +449,7 @@ public class CompanyService {
 
         CompanyAgent companyAgent = companyAgentRepo.findByCompanyAndAgent(company, null)
                 .orElseThrow(() -> new SSResourceException("Unknown agent"));
-        List<CompanyProductDto> products = agentProductService.getProducts(companyAgent.getId());
+        List<CompanyProductDto> products = agentProductService.getCompanyProducts(companyAgent.getId());
         companyDto.setAgentId(companyAgent.getId());
         companyDto.setTotalProducts(products.size());
         return companyDto;

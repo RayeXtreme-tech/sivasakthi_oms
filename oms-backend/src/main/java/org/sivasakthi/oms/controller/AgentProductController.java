@@ -19,10 +19,16 @@ public class AgentProductController {
 
     private final AgentProductService agentProductService;
 
-    @GetMapping
-    public ResponseEntity<List<CompanyProductDto>> getProducts(@RequestParam long agentId) {
-        log.info("CompanyController:getProducts endpoint started with id: {}", agentId);
-        return ResponseEntity.ok(agentProductService.getProducts(agentId));
+    @GetMapping("/company/{id}")
+    public ResponseEntity<List<CompanyProductDto>> getCompanyProducts(@PathVariable long id) {
+        log.info("CompanyController:getCompanyProducts endpoint started with id: {}", id);
+        return ResponseEntity.ok(agentProductService.getCompanyProducts(id));
+    }
+
+    @GetMapping("/agent/{id}")
+    public ResponseEntity<List<CompanyProductDto>> getAgentProducts(@PathVariable long id) {
+        log.info("CompanyController:getAgentProducts endpoint started with id: {}", id);
+        return ResponseEntity.ok(agentProductService.getAgentProducts(id));
     }
 
     @PostMapping
